@@ -35,7 +35,21 @@ function M.open_menu()
     local tree = NuiTree({
         bufnr = popup.bufnr,
         nodes = require("toc.tree").build_table(forest),
+
+        prepare_node = function(node)
+            local line = NuiLine()
+            print(node.text .. " " .. node.level)
+            line:append(string.rep("  ", node.level - 1))
+            if node:has_children() then
+                line:append(node:is_expanded() and " " or " ")
+            else
+                line:append("  ")
+            end
+            line:append(NuiText(node.section_no .. " " .. node.text, "TocH" .. tostring(node.level)))
+            return line
+        end,
     })
+
     popup:map("n", "l", function()
         local node = tree:get_node()
         if node:expand() then
@@ -48,6 +62,14 @@ function M.open_menu()
             tree:render()
         end
     end)
+
+    popup:map("n", "<CR>", function()
+        local node = tree:get_node()
+        popup:unmount()
+        print(node.line_no)
+        vim.api.nvim_win_set_cursor(0, {node.line_nr, 0})
+    end)
+
     popup:on(event.BufEnter, function()
         vim.api.nvim_win_set_option(popup.winid, "cursorline", true)
         vim.api.nvim_win_set_option(popup.winid, "cursorlineopt", "line")
