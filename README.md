@@ -2,23 +2,6 @@
 
 A Table of Contents browser for LaTeX documents in Neovim.
 
-`toc.nvim` parses the sectioning commands in the current buffer and presents
-them in a navigable, collapsible tree inside a floating window. Pick an entry
-and the cursor jumps straight to it.
-
-Recognised sectioning commands:
-
-| LaTeX command       | Level |
-|---------------------|-------|
-| `\part{...}`        | 1     |
-| `\chapter{...}`     | 2     |
-| `\section{...}`     | 3     |
-| `\subsection{...}`  | 4     |
-| `\subsubsection{...}` | 5   |
-
-Each entry is automatically numbered (e.g. `1`, `1.1`, `1.1.2`), and content
-after a `%` comment is ignored when scanning.
-
 ## Requirements
 
 - Neovim 0.8+
