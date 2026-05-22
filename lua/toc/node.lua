@@ -8,6 +8,7 @@ function Node.new(data)
     self.parent = nil
     self.section_no = nil
     self.child_no = 0
+    self.child_counts = {0,0,0,0,0}
     return self
 end
 function Node.get_children(self)
