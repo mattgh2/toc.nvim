@@ -1,33 +1,6 @@
 local M = {}
-local Node = {}
-Node.__index = Node
-
 local NuiNode = require("nui.tree").Node
-
-function Node.new(data)
-    local self = setmetatable({}, Node)
-    self.data = data
-    self.children = {}
-    self.parent = nil
-    self.section_no = nil
-    self.child_no = 0
-    return self
-end
-function Node.get_children(self)
-    return self.children
-end
-function Node.append_child(self, child)
-    table.insert(self.children, child)
-end
-
-local function get_root_level(levels, sections)
-    for _, level in pairs(levels) do
-        if #sections[level] > 0 then
-            return level
-        end
-    end
-    return 0
-end
+local Node = require("toc.node")
 
 local function section_numbering(root_level)
     local count = 1
@@ -46,44 +19,62 @@ local function section_numbering(root_level)
     return get_numbering
 end
 
-function M.build_forest(content)
-    local forest = {}
-    local nodes = {}
 
-    local levels = {}
-    for level in pairs(content) do
-        table.insert(levels, level)
+local function get_parent(level, previous_nodes)
+    local i = #previous_nodes
+    print(i)
+    while i > 0 and level <= previous_nodes[i].data.level do
+        i = i - 1
     end
-    table.sort(levels)
+    return i > 0 and previous_nodes[i] or nil
+end
 
-    local root_level = get_root_level(levels, content)
-    local get_numbering = section_numbering(root_level)
+function M.build_forest(bufnr)
+    local root_level = 5
+    local previous_nodes = {}
+    local forest = {}
 
-    local malformed_count = 0
-    for _, level in pairs(levels) do
-        local sections = content[level]
-        for _, section in ipairs(sections) do
+    local patterns = {
+        "\\part%{(.-)%}",
+        "\\chapter%{(.-)%}",
+        "\\section%{(.-)%}",
+        "\\subsection%{(.-)%}",
+        "\\subsubsection%{(.-)%}",
+    }
+
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+    print(#lines)
+
+    local find_match = require("toc.buf_util").find_match(patterns)
+    -- local get_numbering = section_numbering(root_level)
+
+    for i, line in ipairs(lines) do
+        line = line:match("^(.-)%%") or line
+        local match = find_match(line)
+        if match then
+            local section = {
+                line_no = i,
+                id = i,
+                section_name = match.match,
+                level = match.level,
+            }
+            root_level = math.min(root_level, section.level)
+
             local node = Node.new(section)
-            local parent = section.parent and nodes[section.parent]
-            node.data.level = node.data.level - root_level
-            node.parent = parent
-            node.child_no = parent and #parent:get_children() + 1
-            node.section_no = get_numbering(node, level)
-            nodes[section.id] = node
+            local parent_node = get_parent(node.data.level, previous_nodes)
 
-            if parent == nil then
-                if section.level == 0 then
-                    table.insert(forest, node)
-                else
-                    table.insert(forest,malformed_count + 1, node)
-                    malformed_count = malformed_count + 1
-            end
+            node.parent =  parent_node
+            node.child_no = parent_node and #parent_node:get_children() + 1
+
+            if node.parent == nil then
+                table.insert(forest, node)
             else
-                parent:append_child(node)
+                Node.append_child(parent_node, node)
             end
+            table.insert(previous_nodes, node)
         end
     end
-    return forest
+    return {root_level = root_level , forest = forest}
 end
 
 local function dfs(node)
