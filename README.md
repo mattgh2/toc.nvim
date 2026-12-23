@@ -2,6 +2,8 @@
 
 A Table of Contents browser for LaTeX.
 
+![Project demonstration](demo.gif)
+
 ## Requirements
 
 - Neovim 0.8+
