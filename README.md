@@ -1,6 +1,6 @@
 # toc.nvim
 
-A Table of Contents browser for LaTeX documents in Neovim.
+A Table of Contents browser for LaTeX.
 
 ## Requirements
 
